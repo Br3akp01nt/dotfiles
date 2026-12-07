@@ -1,5 +1,6 @@
 return {
   { "nvim-treesitter/nvim-treesitter" },
+  { "nvim-treesitter/nvim-treesitter-context" },
   { "sheerun/vim-polyglot" },
 
   { "romus204/tree-sitter-manager.nvim" },
@@ -30,6 +31,7 @@ return {
   { "sindrets/diffview.nvim" },
 
   { "tpope/vim-fugitive" },
+  { "tpope/vim-unimpaired" },
   
   { "christoomey/vim-conflicted" },
 
@@ -60,6 +62,10 @@ return {
 
   { "rmagatti/goto-preview" },
 
-  { "chrisbra/unicode.vim" }
+  { "chrisbra/unicode.vim" },
+
+  { "jeetsukumaran/vim-indentwise" },
+
+  { "brenoprata10/nvim-highlight-colors" }
 }
 

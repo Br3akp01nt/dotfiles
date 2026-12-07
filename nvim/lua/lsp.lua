@@ -32,6 +32,9 @@ vim.lsp.enable('elmls')
 vim.lsp.config('purescriptls', default_config)
 vim.lsp.enable('purescriptls')
 
+vim.lsp.config('cssls', default_config)
+vim.lsp.enable('cssls')
+
 -- Global mappings.
 -- See `:help vim.diagnostic.*` for documentation on any of the below functions
 vim.keymap.set('n', '<leader>e', vim.diagnostic.open_float)

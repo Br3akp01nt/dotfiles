@@ -1,12 +1,15 @@
 {-# LANGUAGE TupleSections #-}
+{-# LANGUAGE ExistentialQuantification #-}
+{-# LANGUAGE ViewPatterns #-}
+{-# LANGUAGE FlexibleContexts #-}
 
 module Main where
 
+import qualified Data.Map as M
 import           Data.Bifunctor                 (Bifunctor (first))
 import           Data.Ratio                     ((%))
 import qualified Data.Time.Clock                as C
 import           XMonad                         hiding (restart)
-import           XMonad.Br3akp01nt.Programs
 import           XMonad.Layout.Accordion
 import           XMonad.Layout.CircleEx
 import           XMonad.Layout.Combo            (combineTwo)
@@ -17,32 +20,78 @@ import           XMonad.Layout.TwoPane          (TwoPane (TwoPane))
 import           XMonad.Layout.WindowNavigation
 import           XMonad.Util.EZConfig           (additionalKeys,
                                                  additionalKeysP)
+import XMonad.Util.SpawnOnce (spawnOnOnce)
+import Data.Traversable (for)
+import Data.Foldable (for_)
+import XMonad.Layout.PerWorkspace (onWorkspaces, onWorkspace)
+import Data.Word (Word64)
+import XMonad.Actions.SpawnOn (manageSpawn)
 
 
 modmask = mod1Mask
 
 main :: IO ()
-main = xmonad
-     $ def
-     { layoutHook = SPC.spacingWithEdge 15 $ windowNavigation myLayout
-     , modMask = modmask
-     , terminal = "xfce4-terminal -e tmux"
-     , normalBorderColor = "#185c1f"
-     , focusedBorderColor = "#58b8a5"
-     , focusFollowsMouse = False
-     , clickJustFocuses = True
-     , startupHook = "XMonad started" `dzen` 4
-     } `additionalKeys` keybinds
+main = case myLayout of
+         WL l -> xmonad
+           $ def
+           { layoutHook = SPC.spacingWithEdge 15 $ windowNavigation l
+           , modMask = modmask
+           , terminal = term
+           , normalBorderColor = "#185c1f"
+           , focusedBorderColor = "#58b8a5"
+           , focusFollowsMouse = False
+           , clickJustFocuses = True
+           , startupHook = do
+               startup
+               for_ (M.assocs initWorkspaces) $ \(id, ($ id) -> i) -> do
+                 wiStartup i
+           , manageHook = mconcat
+              [ manageHook def
+              , manageSpawn
+              ]
+           } `additionalKeys` keybinds
+  where
+    startup = do
+      "XMonad started" `dzen` 4
+
+initWorkspaces :: M.Map WorkspaceId (WorkspaceId -> WorkspaceInit)
+initWorkspaces = M.fromList
+  [ ("1", ) $ \id -> WorkspaceInit
+    { wiStartup = do
+        spawnOnOnce id "firefox"
+        spawnOnOnce id term
+    , wiLayout = defaultLayout
+    }
+  ]
+
+term = "xfce4-terminal -e tmux"
+
+data WorkspaceInit = WorkspaceInit
+  { wiStartup :: X ()
+  , wiLayout :: WorkspaceLayout
+  }
+
+data WorkspaceLayout
+  =  forall l
+  .  (LayoutClass l Window, Read (l Word64))
+  => WL { unWL :: l Window }
 
 myLayout =
-    Full
-    ||| combineTwo (TwoPane (1 % 10) (1 % 4)) Accordion (Mirror Accordion)
-    ||| Accordion
+    foldr
+      (\(id, wiLayout . ($ id) -> WL l) (WL a) ->
+         WL $ onWorkspace id l a)
+      defaultLayout
+      (M.assocs initWorkspaces)
+
+defaultLayout :: WorkspaceLayout
+defaultLayout = WL $
+  Full
+  ||| combineTwo (TwoPane (1 % 10) (1 % 4)) Accordion (Mirror Accordion)
+  ||| Accordion
 
 keybinds :: [((KeyMask, KeySym), X ())]
 keybinds =
-    [ ((modmask .|. shiftMask, xK_l), lockscreen)
-    , ((modmask, xK_q), "rebuilding and restarting xmonad" `dzen` 4 >> restart)
+    [ ((modmask, xK_q), "rebuilding and restarting xmonad" `dzen` 4 >> restart)
     ]
     <>
     map (first (modmask .|. controlMask .|. shiftMask, )) windowSwaps

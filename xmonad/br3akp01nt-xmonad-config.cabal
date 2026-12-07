@@ -11,7 +11,8 @@ executable br3akp01nt-xmonad-config
                       br3akp01nt-xmonad-config:lib,
                       xmonad,
                       xmonad-contrib,
-                      time
+                      time,
+                      containers
     hs-source-dirs:   app
     default-language: Haskell2010
     other-modules:
